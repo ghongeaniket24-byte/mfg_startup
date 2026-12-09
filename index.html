@@ -173,7 +173,7 @@ nav .who{font-size:12px;color:var(--muted);padding:6px 10px;line-height:1.35;wor
 .thumb-mini svg text{display:none}
 .spec{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 12px;margin:0}
 .spec dt{color:var(--muted)} .spec dd{margin:0}
-body.ro [data-act="new"],body.ro [data-act="del"],body.ro [data-act="rec-ok"],body.ro [data-act="rec-no"],body.ro [data-act="wo-start"],body.ro [data-act="wo-done"],body.ro [data-act="deal-quote"],body.ro [data-act="csv-go"],body.ro [data-act="clear-examples"],body.ro [data-act="load-examples"],body.ro [data-act="addrow"],body.ro [data-act="delrow"],body.ro [data-act="order-next"],body.ro [data-act="po-send"],body.ro [data-act="po-recv"],body.ro [data-act="img-add"],body.ro [data-act="img-del"],body.ro [data-act="research-ok"],body.ro [data-act="fin-new"],body.ro #csvfile,body.ro .wronly{display:none!important}
+body.ro [data-act="new"],body.ro [data-act="del"],body.ro [data-act="rec-ok"],body.ro [data-act="rec-no"],body.ro [data-act="wo-start"],body.ro [data-act="wo-done"],body.ro [data-act="deal-quote"],body.ro [data-act="csv-go"],body.ro [data-act="clear-examples"],body.ro [data-act="load-examples"],body.ro [data-act="addrow"],body.ro [data-act="delrow"],body.ro [data-act="order-next"],body.ro [data-act="po-send"],body.ro [data-act="po-recv"],body.ro [data-act="img-add"],body.ro [data-act="img-del"],body.ro [data-act="fin-new"],body.ro #csvfile,body.ro .wronly{display:none!important}
 .login .demo{margin-top:14px;padding:10px;background:var(--surface2);border-radius:6px;font-size:12px}
 .login .demo code{font-family:var(--f-mono)}
 .login .alt{display:flex;flex-direction:column;gap:6px;margin-top:10px}
@@ -480,20 +480,11 @@ function lineChart(acc,fut){
 }
 
 /* ============ views ============ */
-const NAV=[['dashboard','Dashboard'],['accounts','Accounts'],['pipeline','Pipeline'],['orders','Orders'],['products','Products'],['inventory','Inventory'],['purchasing','Purchasing'],['production','Production'],['demand','Demand'],['tasks','Tasks'],['data','Data & settings']];
 let VIEW={name:'dashboard',id:null};
-function parseHash(){const h=location.hash.replace('#','');if(!h)return {name:'dashboard'};const i=h.indexOf('-');if(i>0&&h.slice(0,i)==='account')return {name:'account',id:h.slice(i+1)};return {name:NAV.some(n=>n[0]===h)?h:'dashboard'}}
 window.addEventListener('hashchange',()=>{VIEW=parseHash();render();window.scrollTo(0,0)});
-function renderNav(badges){
-  const items=NAV.map(([k,l])=>{const cur=VIEW.name===k||(VIEW.name==='account'&&k==='accounts');const b=badges[k];return `<a href="#${k}" ${cur?'aria-current="page"':''}>${l}${b?`<span class="badge">${b}</span>`:''}</a>`});
-  $('#nav').innerHTML=`<div class="brand"><b>${esc(cfg().company)}</b><span>Plantline Ops</span></div>`+items.slice(0,10).join('')+'<div class="sep"></div>'+items[10];
-}
 function header(t,sub,right=''){return `<div class="top"><div><h1>${esc(t)}</h1>${sub?`<p>${sub}</p>`:''}</div><div class="row">${right}</div></div>`}
 const lastUpdate=()=>{let m='';COLLS.forEach(c=>{if(c==='changelog'||c==='decisions')return;S[c].forEach(r=>{if(r.updated_at&&r.updated_at>m)m=r.updated_at})});return m};
 const stamp=()=>{const m=lastUpdate();return m?`Data last updated ${new Date(m).toLocaleString()}`:'No data yet'};
-function exampleBanner(){
-  return `<div class="banner info"><span>Public demo. Every record is made-up example data (a paper cup, bowl and plate plant). Edits stay in this tab and reset when you reload.</span><button class="btn sm" onclick="location.reload()">Reset demo</button></div>`;
-}
 function vDashboard(){
   const c=cfg(),rows=plan();const openPipe=S.deals.filter(d=>!['Won','Lost'].includes(d.stage));
   const wpipe=openPipe.reduce((s,d)=>s+(dealValue(d))*(PROB[d.stage]||0),0);
@@ -531,11 +522,6 @@ function vDashboard(){
 }
 const dealValue=d=>d.value!=null&&d.value!==''?+d.value:((+d.qty_k_month||0)*((get('products',d.product_id)||{}).price_k||0));
 
-function vAccounts(){
-  const st=ST.filter.accounts||'';
-  const filters=`<select id="f-accounts" data-f="accounts" aria-label="Filter status"><option value="">All statuses</option>${SCHEMA.accounts.fields[1].o.map(o=>`<option ${st===o?'selected':''}>${o}</option>`).join('')}</select>`;
-  return header('Accounts',`Customers, prospects and distributors. ${S.accounts.length} total.`)+exampleBanner()+toolbar('accounts',{filters,addLabel:'Account'})+`<div id="tbl">${tableHTML('accounts',S.accounts.filter(a=>!st||a.status===st),{empty:'No accounts yet. Add your first prospect, or import a CSV from Data & settings.'})}</div>`;
-}
 function vAccount(id){
   const a=get('accounts',id);if(!a)return header('Account not found')+`<a href="#accounts">Back to accounts</a>`;
   const tab=ST.tab.account||'overview';const tabs=['overview','contacts','activity','deals','orders','demand','research'];
@@ -557,46 +543,14 @@ function miniFc(a){
   if(!a.include)return '<div class="empty">This account is not included in the forecast. Turn on “Include in demand forecast” on the profile.</div>';
   return `<div style="display:flex;align-items:flex-end;gap:4px;height:110px">${vals.map((v,i)=>`<div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px" title="Week of ${fmtD(ws[i])}: ${N(v,1)}k"><span class="small mono" style="font-size:10px">${N(v,0)}</span><div style="width:100%;height:${Math.max(2,v/mx*80)}px;background:var(--accent);border-radius:2px"></div></div>`).join('')}</div><div class="row small muted" style="justify-content:space-between;margin-top:4px"><span>${fmtD(ws[0])}</span><span>k pcs per week</span><span>${fmtD(ws[11])}</span></div>`;
 }
-const RS={};
 function researchHTML(a){
-  const r=a.research,p=RS[a.id];
+  const r=a.research;
   let h=`<div class="grid cols2"><div class="card"><div class="hd"><h2>Approved research</h2></div>`;
   if(r)h+=`<dl class="dl"><dt>Approved</dt><dd>${fmtDY(r.approved_at)}</dd><dt>Growth signal</dt><dd>${esc(r.growth_signal)}</dd><dt>Peak months</dt><dd>${esc((r.peak_months||[]).join(', ')||'unknown')}</dd><dt>Confidence</dt><dd>${esc(r.confidence)}</dd><dt>Risks</dt><dd>${esc((r.risks||[]).join('; ')||'none noted')}</dd><dt>Sources</dt><dd>${(r.sources||[]).map(s=>esc(s.title||s.url)).join('<br>')||'none given'}</dd><dt>In forecast</dt><dd>${a.season_override?'Seasonality override is active':'Not applied'}</dd></dl>`;
   else h+='<div class="empty">No approved research yet.</div>';
-  h+=`</div><div class="card"><div class="hd"><h2>Ask Claude</h2><button class="btn pri" data-act="research" data-id="${a.id}" ${p&&p.busy?'disabled':''}>${p&&p.busy?'Researching…':'Research this customer'}</button></div><p class="muted small">Claude proposes seasonality and risks from what it knows about the company. It does not browse. Treat everything as unverified until you approve it. Unknown stays unknown.</p>`;
-  if(p&&p.err)h+=`<div class="errs">${esc(p.err)}</div>`;
-  if(p&&p.res){const x=p.res;h+=`<pre class="json">${esc(JSON.stringify(x,null,1))}</pre>${x.seasonality?`<label class="small" style="display:flex;gap:6px;margin-top:8px"><input type="checkbox" id="use-seas"> Use this seasonality in ${esc(a.name)}'s forecast</label>`:''}<div class="row" style="margin-top:8px"><button class="btn pri" data-act="research-ok" data-id="${a.id}">Approve and save</button><button class="btn" data-act="research-no" data-id="${a.id}">Discard</button></div>`}
   return h+'</div></div>';
 }
-async function doResearch(id){
-  const a=get('accounts',id);RS[id]={busy:true};render();
-  try{
-    throw {message:'AI research is switched off in the public demo.'};
-    const prompt=`You are helping a paper-products manufacturer (cups, bowls, plates) plan demand for one B2B customer.\nCustomer: ${a.name}\nSegment: ${a.segment||'unknown'}\nIndustry: ${a.industry||'unknown'}\nLocation: ${[a.city,a.country].filter(Boolean).join(', ')||'unknown'}\n\nRules: use only general public knowledge about this kind of business. Do not guess. If you do not know something, use "unknown" (or null for seasonality). Never invent sources; leave sources empty if you cannot name a real one.\nReturn ONLY JSON in exactly this shape:\n{"seasonality":[12 numbers for Jan..Dec where 1.0 is an average month, or null],"peak_months":["Jan",...],"growth_signal":"up|flat|down|unknown","risks":["short strings"],"confidence":"low|medium|high","sources":[{"title":"","url":""}]}`;
-    const res=await sample.json(prompt,{modelTier:'quick',cache:false});
-    const out={seasonality:Array.isArray(res.seasonality)&&res.seasonality.length===12&&res.seasonality.every(v=>typeof v==='number'&&v>.3&&v<2.5)?res.seasonality:null,peak_months:Array.isArray(res.peak_months)?res.peak_months.slice(0,6).map(String):[],growth_signal:['up','flat','down'].includes(res.growth_signal)?res.growth_signal:'unknown',risks:Array.isArray(res.risks)?res.risks.slice(0,6).map(s=>String(s).slice(0,160)):[],confidence:['low','medium','high'].includes(res.confidence)?res.confidence:'low',sources:Array.isArray(res.sources)?res.sources.filter(s=>s&&s.url&&/^https?:\/\//.test(s.url)).slice(0,5).map(s=>({title:String(s.title||'').slice(0,120),url:String(s.url).slice(0,300)})):[]};
-    RS[id]={res:out};
-  }catch(e){RS[id]={err:(e&&e.message)||'Research failed. Try again.'}}
-  render();
-}
-async function approveResearch(id){
-  const p=RS[id];if(!p||!p.res)return;const use=$('#use-seas')&&$('#use-seas').checked;const a=get('accounts',id);
-  const nu={...a,research:{...p.res,approved_at:iso(todayD())}};
-  if(use&&p.res.seasonality)nu.season_override=p.res.seasonality;
-  await save('accounts',nu,a,id);delete RS[id];toast('Research saved');
-}
 
-function vPipeline(){
-  const tot=S.deals.filter(d=>!['Won','Lost'].includes(d.stage)).reduce((s,d)=>s+dealValue(d),0);
-  return header('Pipeline',`Open value ${M(tot)} per month. Move a deal with its stage menu.`)+exampleBanner()+`<div class="tools"><span style="flex:1"></span><button class="btn pri" data-act="new" data-c="deals">+ Deal</button></div>
-  <div class="kanban">${STAGES.map(s=>{const ds=S.deals.filter(d=>d.stage===s);return `<div class="col"><div class="ch"><span>${s}</span><span class="muted num">${ds.length} · ${M(ds.reduce((a,d)=>a+dealValue(d),0))}</span></div>${ds.map(d=>`<div class="deal"><b data-act="edit" data-c="deals" data-id="${d.id}" style="cursor:pointer">${esc(d.title)}</b><span class="muted small">${esc(nm('accounts',d.account_id))}</span><span class="num">${M(dealValue(d))} / mo · ${N(d.qty_k_month)}k</span><span class="small muted">Close ${fmtD(d.close_date)}</span><div class="row"><select data-stage="${d.id}" aria-label="Stage">${STAGES.map(x=>`<option ${x===d.stage?'selected':''}>${x}</option>`).join('')}</select>${!['Won','Lost'].includes(d.stage)?`<button class="btn sm" data-act="deal-quote" data-id="${d.id}">Quote</button>`:''}</div></div>`).join('')||'<div class="muted small" style="padding:6px">No deals</div>'}</div>`}).join('')}</div>`;
-}
-function vOrders(){
-  const st=ST.filter.orders||'';
-  const filters=`<select id="f-orders" data-f="orders" aria-label="Filter status"><option value="">All statuses</option>${[...ORDER_FLOW,'Cancelled'].map(o=>`<option ${st===o?'selected':''}>${o}</option>`).join('')}</select>`;
-  const rows=S.orders.filter(o=>!st||o.status===st);
-  return header('Orders',`Quotes through payment. Open an order to edit lines or move it forward.`)+exampleBanner()+toolbar('orders',{filters,addLabel:'Quote / order'})+`<div id="tbl">${tableHTML('orders',[...rows].sort((a,b)=>String(b.due_date).localeCompare(String(a.due_date))),{empty:'No quotes or orders yet.'})}</div>`;
-}
 function orderModalExtra(o){
   const i=ORDER_FLOW.indexOf(o.status);const nxt=['Confirm order','Release to production','Mark shipped','Mark invoiced','Mark paid'][i];
   return nxt&&i>=0?`<button type="button" class="btn pri" data-act="order-next" data-id="${o.id}">${nxt}</button>`:'';
@@ -618,10 +572,6 @@ async function woDone(id){
   await patch('workorders',id,{status:'Done',consumed:true});toast('Work order complete. Materials consumed from stock.');
 }
 
-function vProducts(){
-  const sk=S.workcenters.length;
-  return header('Products & BOM',`SKU, price, bill of materials and the machine that makes it. Unit cost = materials + conversion (${M(cfg().conv,2)} per 1,000 set in Data & settings).`)+exampleBanner()+toolbar('products',{addLabel:'Product'})+`<div id="tbl">${tableHTML('products',S.products,{empty:'Add your first product. Define price per 1,000 pieces, machine rate and bill of materials.'})}</div>`+(sk?'':`<div class="banner info" style="margin-top:12px">Add a work center under Production so products can be scheduled.</div>`);
-}
 function vInventory(){
   const low=S.materials.filter(m=>matStatus(m).need);
   return header('Inventory',`Raw materials and packaging. Cover uses planned use over the next 4 weeks (booked orders plus forecast).`)+exampleBanner()+(low.length?`<div class="banner"><span>${low.length} material${low.length>1?'s need':' needs'} a purchase decision.</span><a href="#dashboard">Review on dashboard</a></div>`:'')+toolbar('materials',{addLabel:'Material'})+`<div id="tbl">${tableHTML('materials',S.materials,{empty:'Add the materials you buy: board, film, ink, cartons.'})}</div>`;
@@ -686,26 +636,11 @@ function vData(){
   if(tab==='io')body=`<div class="grid cols2"><div class="card"><h2>Export CSV</h2><p class="muted small">Opens a save prompt. Dates are ISO (YYYY-MM-DD).</p><div class="row">${['accounts','contacts','deals','products','materials','orders','pos','tasks','plants'].map(k=>`<button class="btn sm" data-act="export" data-c="${k}">${k}</button>`).join('')}</div></div>
    <div class="card"><h2>Import accounts</h2><p class="muted small">CSV with a header row. Columns: name (required), status, segment, industry, city, country, owner, launch_date, launch_k_week, product_sku. Every cell is read as text first and validated before anything is saved.</p><input type="file" id="csvfile" accept=".csv,text/csv" aria-label="CSV file"><div id="csvprev"></div></div></div>`;
   if(tab==='about')body=`<div class="card"><h2>How this app is built</h2><p>Plantline Ops is a single-page app. This public demo is a static page with made-up example data held in your browser tab. Nothing is sent or saved anywhere. The full version keeps records in a shared database with sign-in. Every edit is appended to the change log.</p>
-   <dl class="dl"><dt>Customer master</dt><dd>Accounts, one item each, with a data dictionary beside them.</dd><dt>Demand profile</dt><dd>volume × ramp(week since launch) × season(month), compared with capacity in machine hours.</dd><dt>Accuracy</dt><dd>WAPE = Σ|actual − forecast| ÷ Σ actual, by segment and account.</dd><dt>Human in the loop</dt><dd>The dashboard detects, proposes with evidence, and waits for your approval. Approvals are logged.</dd><dt>AI research</dt><dd>Claude proposes seasonality and risks per account. Nothing is used until you approve it, and every proposal is marked unverified.</dd><dt>Not included</dt><dd>Finished-goods stock, invoicing and tax, currency conversion between plants, lot tracking, and email sending. Orders move through Invoiced and Paid as status only.</dd></dl></div>`;
+   <dl class="dl"><dt>Customer master</dt><dd>Accounts, one item each, with a data dictionary beside them.</dd><dt>Demand profile</dt><dd>volume × ramp(week since launch) × season(month), compared with capacity in machine hours.</dd><dt>Accuracy</dt><dd>WAPE = Σ|actual − forecast| ÷ Σ actual, by segment and account.</dd><dt>Human in the loop</dt><dd>The dashboard detects, proposes with evidence, and waits for your approval. Approvals are logged.</dd><dt>AI research</dt><dd>AI research is not available in this version.</dd><dt>Not included</dt><dd>Finished-goods stock, invoicing and tax, currency conversion between plants, lot tracking, and email sending. Orders move through Invoiced and Paid as status only.</dd></dl></div>`;
   return header('Data & settings',esc(stamp()))+exampleBanner()+`<div class="tabs">${tabs.map(([k,l])=>`<button aria-selected="${tab===k}" data-act="tab" data-k="data" data-v="${k}">${l}</button>`).join('')}</div>`+body;
 }
 
 /* ============ main render ============ */
-function render(){
-  _plan=null;VIEW=VIEW||parseHash();
-  CUR_CODE=(cfg().cur||'USD').toUpperCase();
-  const m=$('#main');
-  if(!allLoaded()){return}
-  const R=recs();
-  renderNav({dashboard:R.filter(r=>r.sev!=='info').length||0,inventory:S.materials.filter(x=>matStatus(x).need).length||0});
-  const views={dashboard:vDashboard,accounts:vAccounts,pipeline:vPipeline,orders:vOrders,products:vProducts,inventory:vInventory,purchasing:vPurchasing,production:vProduction,demand:vDemand,tasks:vTasks,data:vData};
-  const keep=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.q;
-  m.innerHTML=VIEW.name==='account'?vAccount(VIEW.id):(views[VIEW.name]||vDashboard)();
-  if(keep){const el=$('#q-'+keep);if(el){el.focus();const v=el.value;el.setSelectionRange(v.length,v.length)}}
-  const sf=$('#setf');if(sf)sf.addEventListener('submit',saveSettings);
-  const cf=$('#csvfile');if(cf)cf.addEventListener('change',onCsv);
-  document.title='Plantline Ops';
-}
 async function saveSettings(e){
   e.preventDefault();const f=new FormData(e.target);const msg=$('#setmsg');
   const nums=(s,n)=>{const a=String(s).split(/[\s,]+/).filter(Boolean).map(Number);return a.length===n&&a.every(v=>!isNaN(v))?a:null};
@@ -840,7 +775,6 @@ const ACT={
   'rec-ok':async(d,e)=>{const r=RECMAP[d.key];if(!r)return;e.target.disabled=true;try{await r.run();await decide(d.key,'approved');toast('Done and logged')}catch(x){e.target.disabled=false;toast('Could not apply: '+((x&&x.message)||'error'))}},
   'rec-no':async(d)=>{await decide(d.key,'dismissed')},
   'deal-quote':(d)=>{const deal=get('deals',d.id);const p=get('products',deal.product_id);openForm('orders',null,{account_id:deal.account_id,lines:[{product_id:deal.product_id||'',qty_k:Math.round((deal.qty_k_month||0)/4.3*10)/10,price_k:p?p.price_k:null}]})},
-  research:(d)=>doResearch(d.id),'research-ok':(d)=>approveResearch(d.id),'research-no':(d)=>{delete RS[d.id];render()},
   export:(d)=>exportCsv(d.c),
   'csv-go':async(d,e)=>{if(!CSVROWS.length)return;e.target.disabled=true;let n=0;for(const r of CSVROWS){await save('accounts',r);n++}CSVROWS=[];toast(n+' accounts imported');render()},
   'clear-examples':async(d,e)=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again to remove all examples';return}b.disabled=true;b.textContent='Removing…';
@@ -879,7 +813,7 @@ async function seedDemo(){
   for(const [c,id,d] of SEED)await DB.collection(c).doc(id).set({...shiftDates(d,days),example:true});
 }
 /* ======================= v2: plants, roles, usage, maps, specs ======================= */
-const MODE=(window.PLANTLINE&&window.PLANTLINE.url&&!String(window.PLANTLINE.url).startsWith('__'))?'supabase':'demo';
+const MODE=(new URLSearchParams(location.search).has('demo'))?'demo':(window.PLANTLINE&&window.PLANTLINE.url&&!String(window.PLANTLINE.url).startsWith('__'))?'supabase':'demo';
 let SB=null, DBSTARTED=false;
 let AUTH={email:'',role:'viewer',uid:null,ready:false};
 const isAdmin=()=>AUTH.role==='super_admin';
@@ -1248,7 +1182,7 @@ function vFinance(){
   if(!pl)return head+`<div class="empty">Add a plant first.</div>`;
   if(!f)return head+`<div class="card"><div class="empty">No finance model for ${esc(pl.name)} yet.<br><br><button class="btn pri" data-act="fin-new" data-id="${pid}">Create model</button></div></div>`;
   const c=finCalc(f),m=v=>MC(v,cur);const good=(v,t)=>v==null?'':v>=t?'good':v>=t*.8?'warn':'bad';
-  return head+`<p class="muted small">${esc(f.note||'')}</p>
+  return head+`<div class="banner"><span>Estimates only \u2014 payback, EMI, DSCR and break-even are calculated from the assumptions entered for this plant (machine rate, efficiency, wages, rent, loan terms). They are not verified actuals.${f.example?' This model still uses the example figures \u2014 edit the assumptions to model your own plant.':''}</span></div><p class="muted small">${esc(f.note||'')}</p>
   <div class="grid kpis">
    <div class="kpi"><div class="l">Monthly output</div><div class="v">${N(c.monthlyK)}k</div><div class="s">${N(c.daily)} pcs/day at ${N(f.efficiency)}% efficiency</div></div>
    <div class="kpi"><div class="l">Monthly profit before loan</div><div class="v" style="color:var(--${c.ebitda<0?'bad':'fg'})">${m(c.ebitda)}</div><div class="s">revenue ${m(c.rev)}</div></div>
@@ -1416,10 +1350,11 @@ function showLogin(){
   const L=$('#login');L.hidden=false;$('#app').hidden=true;
   const prov=((window.PLANTLINE&&window.PLANTLINE.providers)||[]).filter(Boolean);const sso=!!(window.PLANTLINE&&window.PLANTLINE.sso);
   L.innerHTML=`<h1>Plantline Ops</h1><p class="muted">${MODE==='demo'?'Public demo. Choose a demo account.':'Sign in to open your workspace.'}</p>
+   ${MODE==='demo'?'':`<div class="row" style="margin-bottom:12px"><a class="btn pri" href="?demo=1" style="text-decoration:none">Try the public demo — no sign-in needed</a></div>`}
    <form id="loginf" class="f"><label>Email<input id="lemail" type="email" autocomplete="username" required></label>
    <label>Password <span class="muted">(administrators only)</span><input id="lpass" type="password" autocomplete="current-password"></label><div class="errs" id="lerr"></div>
    <div class="row"><button class="btn pri" type="submit">Sign in with password</button></div></form>
-   ${MODE==='demo'?`<div class="demo"><b>Demo viewer account</b><br><code>viewer@plantline.demo</code> / <code>viewer-demo</code><div class="row" style="margin-top:8px"><button class="btn sm" data-fill="v">Use viewer</button></div><div class="muted" style="margin-top:6px">View-only, made-up data. Administrators sign in with their own email and password.</div></div>`:
+   ${MODE==='demo'?`<div class="demo"><b>Demo viewer account</b><br><code>viewer@plantline.demo</code> / <code>viewer-demo</code><div class="row" style="margin-top:8px"><button class="btn sm" data-fill="v">Use viewer</button></div><div class="muted" style="margin-top:6px">View-only, made-up data. Administrators sign in with their own email and password.</div></div><div class="small" style="margin-top:10px"><a href="?">Back to sign-in</a></div>`:
    `<div class="alt"><div class="muted small">Viewers: type your email above and request a sign-in link. No password needed.</div><button class="btn pri" data-alt="magic" type="button">Email me a sign-in link</button>${prov.map(p=>`<button class="btn" data-alt="oauth" data-p="${esc(p)}" type="button">Continue with ${p==='azure'?'Microsoft':p[0].toUpperCase()+p.slice(1)}</button>`).join('')}${sso?`<button class="btn" data-alt="sso" type="button">Company single sign-on</button>`:''}</div>`}`;
   $('#loginf').addEventListener('submit',async e=>{e.preventDefault();const em=$('#lemail').value.trim().toLowerCase(),pw=$('#lpass').value;const err=$('#lerr');err.textContent='';
     if(MODE==='demo'){if(!pw){err.textContent='Enter the password.';return}const u=DEMO_USERS[em];const okp=u&&(u.pw?u.pw===pw:u.hash===await sha256(em+':'+pw));if(!okp){err.textContent='Email or password not recognised. Check them and try again.';return}try{sessionStorage.setItem('pl_user',JSON.stringify({email:em}))}catch(x){}startApp(em,u.role);return}
