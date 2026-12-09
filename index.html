@@ -1361,7 +1361,7 @@ function showLogin(){
     if(!pw){err.textContent='Enter your password, or use the sign-in link below.';return}
     const {data,error}=await SB.auth.signInWithPassword({email:em,password:pw});if(error){err.textContent=error.message;return}await enterSb(data.user)});
   L.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.fill){$('#lemail').value='viewer@plantline.demo';$('#lpass').value='viewer-demo'}
+    if(b.dataset.fill){$('#lemail').value='viewer@plantline.demo';$('#lpass').value='viewer-demo';$('#loginf').requestSubmit()}
     if(b.dataset.alt==='magic'){const em=$('#lemail').value.trim();if(!em){$('#lerr').textContent='Type your email first.';return}const {error}=await SB.auth.signInWithOtp({email:em,options:{shouldCreateUser:true,emailRedirectTo:location.origin}});$('#lerr').textContent=error?error.message:'Check your email for the sign-in link.'}
     if(b.dataset.alt==='oauth'){const {error}=await SB.auth.signInWithOAuth({provider:b.dataset.p,options:{redirectTo:location.origin}});if(error)$('#lerr').textContent=error.message}
     if(b.dataset.alt==='sso'){const em=$('#lemail').value.trim();const dom=em.split('@')[1];if(!dom){$('#lerr').textContent='Type your work email first.';return}const {data,error}=await SB.auth.signInWithSSO({domain:dom});if(error)$('#lerr').textContent=error.message;else if(data&&data.url)location.href=data.url}
